@@ -877,6 +877,17 @@ pub fn menu_bar(ws: &mut Workspace, cx: &mut Context<Workspace>) -> impl IntoEle
                         .text_size(px(12.0))
                         .when_active(is_open)
                         .hover(|s| s.bg(gpui::rgb(palette().hover)))
+                        // Once a menu is open, hovering another title switches to
+                        // it without a click, like Photoshop — the panel's own
+                        // `on_mouse_down_out` still closes everything on a click
+                        // away from the bar.
+                        .on_mouse_move(cx.listener(move |ws, _e: &MouseMoveEvent, _w, cx| {
+                            if matches!(ws.open_popup, Some(Popup::Menu(_)))
+                                && ws.open_popup != Some(Popup::Menu(i))
+                            {
+                                ws.toggle_popup(Popup::Menu(i), cx);
+                            }
+                        }))
                         .on_mouse_down(
                             MouseButton::Left,
                             cx.listener(move |ws, _e, _w, cx| ws.toggle_popup(Popup::Menu(i), cx)),
